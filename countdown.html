@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Countdown</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at center, #1a1a1a 0%, #0a0a0a 50%, #000000 100%);
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .config-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #fff;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .config-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .config-panel {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            background: rgba(20, 20, 20, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 25px;
+            border-radius: 12px;
+            backdrop-filter: blur(20px);
+            display: none;
+            z-index: 999;
+            min-width: 300px;
+        }
+
+        .config-panel.active {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .config-panel label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .config-panel input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .config-panel button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #ff4444, #cc0000);
+            border: none;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .config-panel button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 68, 68, 0.4);
+        }
+
+        .fullscreen-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #fff;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .fullscreen-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .exam-title {
+            font-size: 2.5em;
+            font-weight: 300;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            opacity: 0.9;
+            text-shadow: 0 0 20px rgba(255, 68, 68, 0.3);
+        }
+
+        .countdown-container {
+            display: flex;
+            gap: 30px;
+            margin: 40px 0;
+        }
+
+        .time-unit {
+            text-align: center;
+            min-width: 140px;
+        }
+
+        .time-value {
+            font-size: 5em;
+            font-weight: 700;
+            line-height: 1;
+            background: linear-gradient(135deg, #ff6666, #ff0000);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 40px rgba(255, 68, 68, 0.5);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                filter: brightness(1);
+            }
+            50% {
+                transform: scale(1.02);
+                filter: brightness(1.1);
+            }
+        }
+
+        .time-label {
+            font-size: 0.9em;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #888;
+            margin-top: 10px;
+            font-weight: 300;
+        }
+
+        .exam-date {
+            font-size: 1.3em;
+            color: #999;
+            margin-top: 30px;
+            letter-spacing: 2px;
+        }
+
+        .urgent-message {
+            position: absolute;
+            bottom: 50px;
+            font-size: 1.1em;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            opacity: 0;
+            animation: fadeInOut 3s ease-in-out infinite;
+            color: #ff6666;
+        }
+
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 0.7; }
+        }
+
+        .particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(255, 68, 68, 0.1);
+            border-radius: 50%;
+            animation: float linear infinite;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .exam-complete {
+            display: none;
+            text-align: center;
+        }
+
+        .exam-complete h1 {
+            font-size: 4em;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #00ff00, #00aa00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .exam-complete p {
+            font-size: 1.5em;
+            color: #888;
+        }
+
+        @media (max-width: 768px) {
+            .exam-title {
+                font-size: 1.5em;
+                letter-spacing: 4px;
+            }
+            
+            .countdown-container {
+                gap: 15px;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .time-unit {
+                min-width: 100px;
+            }
+            
+            .time-value {
+                font-size: 3em;
+            }
+
+            .config-toggle, .fullscreen-btn {
+                padding: 8px 15px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="particles" id="particles"></div>
+
+    <button class="fullscreen-btn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+    
+    <button class="config-toggle" onclick="toggleConfig()">⚙ Settings</button>
+    
+    <div class="config-panel" id="configPanel">
+        <label for="examTitle">Exam Title</label>
+        <input type="text" id="examTitle" value="APUSH Exam" placeholder="e.g., APUSH Exam">
+        
+        <label for="examDate">Exam Date</label>
+        <input type="date" id="examDate" value="2026-05-08">
+        
+        <label for="examTime">Exam Time</label>
+        <input type="time" id="examTime" value="08:00">
+        
+        <label for="timeZone">Time Zone</label>
+        <input type="text" id="timeZone" value="MST" placeholder="e.g., MST, PST, EST">
+        
+        <button onclick="updateExam()">Update Countdown</button>
+    </div>
+
+    <div id="countdownView">
+        <h1 class="exam-title" id="examTitleDisplay">APUSH Exam</h1>
+        
+        <div class="countdown-container">
+            <div class="time-unit">
+                <div class="time-value" id="days">00</div>
+                <div class="time-label">Days</div>
+            </div>
+            <div class="time-unit">
+                <div class="time-value" id="hours">00</div>
+                <div class="time-label">Hours</div>
+            </div>
+            <div class="time-unit">
+                <div class="time-value" id="minutes">00</div>
+                <div class="time-label">Minutes</div>
+            </div>
+            <div class="time-unit">
+                <div class="time-value" id="seconds">00</div>
+                <div class="time-label">Seconds</div>
+            </div>
+        </div>
+        
+        <div class="exam-date" id="examDateDisplay">May 8, 2026 • 8:00 AM MST</div>
+        
+        <div class="urgent-message">Time is running out</div>
+    </div>
+
+    <div class="exam-complete" id="examComplete">
+        <h1>Exam Time!</h1>
+        <p>Good luck! You've got this! 💪</p>
+    </div>
+
+    <script>
+        // Default exam configuration
+        let examConfig = {
+            title: 'APUSH Exam',
+            dateTime: '2026-05-08T08:00:00-07:00', // MST is UTC-7
+            timeZone: 'MST'
+        };
+
+        // Create floating particles
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.width = Math.random() * 4 + 2 + 'px';
+                particle.style.height = particle.style.width;
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDuration = Math.random() * 10 + 15 + 's';
+                particle.style.animationDelay = Math.random() * 5 + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        function toggleConfig() {
+            document.getElementById('configPanel').classList.toggle('active');
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function updateExam() {
+            const title = document.getElementById('examTitle').value;
+            const date = document.getElementById('examDate').value;
+            const time = document.getElementById('examTime').value;
+            const timeZone = document.getElementById('timeZone').value;
+
+            examConfig.title = title;
+            examConfig.timeZone = timeZone;
+            
+            // Combine date and time, assuming MST (UTC-7)
+            examConfig.dateTime = `${date}T${time}:00-07:00`;
+            
+            updateDisplay();
+            toggleConfig();
+        }
+
+        function updateDisplay() {
+            document.getElementById('examTitleDisplay').textContent = examConfig.title;
+            
+            const examDate = new Date(examConfig.dateTime);
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            const dateStr = examDate.toLocaleDateString('en-US', options);
+            const timeStr = examDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+            
+            document.getElementById('examDateDisplay').textContent = 
+                `${dateStr} • ${timeStr} ${examConfig.timeZone}`;
+        }
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const examDateTime = new Date(examConfig.dateTime).getTime();
+            const distance = examDateTime - now;
+
+            if (distance < 0) {
+                document.getElementById('countdownView').style.display = 'none';
+                document.getElementById('examComplete').style.display = 'block';
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById('days').textContent = String(days).padStart(2, '0');
+            document.getElementById('hours').textContent = String(hours).padStart(2, '0');
+            document.getElementById('minutes').textContent = String(minutes).padStart(2, '0');
+            document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
+        }
+
+        // Initialize
+        createParticles();
+        updateDisplay();
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+    </script>
+</body>
+</html>
